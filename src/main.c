@@ -16,6 +16,7 @@ int calculate_max_width(FILE *file, int max_width[8]);
 int add_book();
 int view_book();
 int search_book();
+int update_book();
 int max(int x, int y);
 
 bool validate_integer(char *string, int *integer);
@@ -24,6 +25,8 @@ bool close_file(FILE *file);
 
 bool is_an_integer = true;
 bool is_an_string = true;
+
+char buffer_string[BUFFER_SIZE];
 
 struct Book
 {
@@ -69,7 +72,7 @@ int main()
                 printf("\nERROR : Incorrect Input!!!\nPlease enter a valid integer.\n\n");
             }
 
-            if ((choice < 1 || choice > 4) && is_an_integer)
+            if ((choice < 1 || choice > 5) && is_an_integer)
             {
                 printf("\nERROR : Input is out of range!!!\n\n");
 
@@ -78,7 +81,7 @@ int main()
 
         } while (!is_an_integer);
 
-        if (choice == 4)
+        if (choice == 5)
         {
             printf("Exiting...\n\n");
 
@@ -113,6 +116,13 @@ int main()
             }
 
             break;
+
+        case 4:
+
+            if (update_book())
+            {
+                return 1;
+            }
 
         default:
 
@@ -149,8 +159,12 @@ int main()
 
     } while (want_to_continue);
 
+    printf("Exiting...\n\n");
+
     return 0;
 }
+
+//  USER-DEFINED Functions  :
 
 void display_menu()
 {
@@ -160,13 +174,12 @@ void display_menu()
     printf("1. Add a Book\n");
     printf("2. View Books\n");
     printf("3. Search a Book\n");
-    printf("4. Exit\n\n");
+    printf("4. Update an existing Record of a Book\n");
+    printf("5. Exit\n\n");
 
     printf("===========================================================\n");
     printf("Enter your choice : ");
 }
-
-//  USER-DEFINED Functions  :
 
 int add_book()
 {
@@ -978,4 +991,440 @@ int max(int x, int y)
     {
         return y;
     }
+}
+
+int update_book()
+{
+
+    FILE *file1 = NULL;
+    FILE *file2 = NULL;
+
+    struct Book book;
+
+    int temp_book_id;
+
+    int found = 0;
+
+    int choice;
+
+    file1 = fopen("data/books_info.txt", "r");
+
+    if (file1 == NULL)
+    {
+        printf("ERROR :  Unable to open the file.\n\n");
+        return 1;
+    }
+
+    file2 = fopen("data/temporary_info.txt", "w");
+
+    if (file2 == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+        return 1;
+    }
+
+    do
+    {
+        printf("Enter the Id of the Book : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temp_book_id);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temp_book_id < 1)
+        {
+            printf("Book Id can't be negative or zero.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    while (fscanf(file1, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+        if (book.book_id == temp_book_id)
+        {
+            found = 1;
+            break;
+        }
+
+        if (fprintf(file2, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(file2))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            return 1;
+        }
+    }
+
+    if (found == 0)
+    {
+        printf("Book Id not found.\n\n");
+
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
+        if (!close_file(file2))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    do
+    {
+        printf("What do you want to change : \n\n");
+        printf("1. Title\n");
+        printf("2. Author\n");
+        printf("3. ISBN\n");
+        printf("4. Publisher\n");
+        printf("5. Category\n");
+        printf("6. Total Copies\n");
+        printf("7. Available Copies\n");
+        printf("8. Nothing\n\n");
+        printf("Enter Your Choice : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &choice);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && (choice < 1 || choice > 8))
+        {
+            printf("ERROR : Input is Out of Bounded Range.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    if (choice == 8)
+    {
+        printf("Exiting...\n\n");
+
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
+        if (!close_file(file2))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    switch (choice)
+    {
+    case 1:
+
+        do
+        {
+
+            char temp_book_title[INFO_SIZE];
+
+            printf("Enter the Modified Title of the Book : ");
+
+            fgets(temp_book_title, INFO_SIZE, stdin);
+
+            is_an_string = validate_string(temp_book_title, book.title);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+
+        } while (!is_an_string);
+
+        break;
+
+    case 2:
+
+        do
+        {
+
+            char temp_book_author[INFO_SIZE];
+
+            printf("Enter the modified Author's name of the Book : ");
+
+            fgets(temp_book_author, INFO_SIZE, stdin);
+
+            is_an_string = validate_string(temp_book_author, book.author);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+
+        } while (!is_an_string);
+
+        break;
+
+    case 3:
+
+        do
+        {
+
+            char temp_book_isbn[INFO_SIZE];
+
+            printf("Enter the Modified ISBN Number of the Book : ");
+
+            fgets(temp_book_isbn, INFO_SIZE, stdin);
+
+            is_an_string = validate_string(temp_book_isbn, book.isbn);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+
+        } while (!is_an_string);
+
+        break;
+
+    case 4:
+
+        do
+        {
+
+            char temp_book_publisher[INFO_SIZE];
+
+            printf("Enter the Modified Publisher of the Book : ");
+
+            fgets(temp_book_publisher, INFO_SIZE, stdin);
+
+            is_an_string = validate_string(temp_book_publisher, book.publisher);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+
+        } while (!is_an_string);
+
+        break;
+
+    case 5:
+
+        do
+        {
+
+            char temp_book_category[INFO_SIZE];
+
+            printf("Enter the Modofied Category of the Book : ");
+
+            fgets(temp_book_category, INFO_SIZE, stdin);
+
+            is_an_string = validate_string(temp_book_category, book.category);
+
+            if (!is_an_string)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+            }
+
+        } while (!is_an_string);
+
+        break;
+
+    case 6:
+
+        do
+        {
+            printf("Enter the Modified Amount of total copies of the Book : ");
+
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_an_integer = validate_integer(buffer_string, &book.total_copies);
+
+            if (!is_an_integer)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                continue;
+            }
+
+            if (is_an_integer && book.total_copies < 1)
+            {
+                printf("Total copies can't be negative or zero.\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                is_an_integer = false;
+            }
+
+        } while (!is_an_integer);
+
+        break;
+
+    case 7:
+
+        do
+        {
+            printf("Enter the Modified Amount of Available copies of the Book : ");
+
+            fgets(buffer_string, BUFFER_SIZE, stdin);
+
+            is_an_integer = validate_integer(buffer_string, &book.available_copies);
+
+            if (!is_an_integer)
+            {
+                printf("ERROR : Invalid Input!!!\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                continue;
+            }
+
+            if (is_an_integer && (book.available_copies < 0 || book.available_copies > book.total_copies))
+            {
+                printf("Available copies can't be negative.\n\n");
+
+                printf("Please enter a valid input.\n\n");
+
+                is_an_integer = false;
+            }
+
+        } while (!is_an_integer);
+
+        break;
+
+    default:
+        break;
+    }
+
+    if (fprintf(file2, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                book.book_id,
+                book.title,
+                book.author,
+                book.isbn,
+                book.publisher,
+                book.category,
+                book.total_copies,
+                book.available_copies) < 0)
+    {
+        printf("ERROR : File writing unsuccessful!!!\n\n");
+
+        if (!close_file(file2))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_info.txt");
+
+        return 1;
+    }
+
+    while (fscanf(file1, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+        if (fprintf(file2, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(file2))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            return 1;
+        }
+    }
+
+    if (!close_file(file1))
+    {
+        return 1;
+    }
+
+    if (!close_file(file2))
+    {
+        return 1;
+    }
+
+    remove("data/books_info.txt");
+
+    rename("data/temporary_info.txt", "data/books_info.txt");
+
+    printf("Book record updated Successfully.\n\n");
+
+    return 0;
 }
