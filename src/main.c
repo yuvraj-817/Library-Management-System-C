@@ -17,6 +17,7 @@ int add_book();
 int view_book();
 int search_book();
 int update_book();
+int delete_book();
 int max(int x, int y);
 
 bool validate_integer(char *string, int *integer);
@@ -69,10 +70,10 @@ int main()
 
             if (!is_an_integer)
             {
-                printf("\nERROR : Incorrect Input!!!\nPlease enter a valid integer.\n\n");
+                printf("\nERROR : Incorrect Input!!!\n\nPlease enter a valid integer.\n\n");
             }
 
-            if ((choice < 1 || choice > 5) && is_an_integer)
+            if ((choice < 1 || choice > 6) && is_an_integer)
             {
                 printf("\nERROR : Input is out of range!!!\n\n");
 
@@ -81,7 +82,7 @@ int main()
 
         } while (!is_an_integer);
 
-        if (choice == 5)
+        if (choice == 6)
         {
             printf("Exiting...\n\n");
 
@@ -123,6 +124,15 @@ int main()
             {
                 return 1;
             }
+
+        case 5:
+
+            if (delete_book())
+            {
+                return 1;
+            }
+
+            break;
 
         default:
 
@@ -175,7 +185,8 @@ void display_menu()
     printf("2. View Books\n");
     printf("3. Search a Book\n");
     printf("4. Update an existing Record of a Book\n");
-    printf("5. Exit\n\n");
+    printf("5. Delete a Book Record\n");
+    printf("6. Exit\n\n");
 
     printf("===========================================================\n");
     printf("Enter your choice : ");
@@ -1012,6 +1023,7 @@ int update_book()
     if (file1 == NULL)
     {
         printf("ERROR :  Unable to open the file.\n\n");
+
         return 1;
     }
 
@@ -1020,6 +1032,12 @@ int update_book()
     if (file2 == NULL)
     {
         printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
         return 1;
     }
 
@@ -1066,6 +1084,7 @@ int update_book()
         if (book.book_id == temp_book_id)
         {
             found = 1;
+
             break;
         }
 
@@ -1081,6 +1100,11 @@ int update_book()
         {
             printf("ERROR : File writing unsuccessful!!!\n\n");
 
+            if (!close_file(file1))
+            {
+                return 1;
+            }
+
             if (!close_file(file2))
             {
                 return 1;
@@ -1095,6 +1119,8 @@ int update_book()
     if (found == 0)
     {
         printf("Book Id not found.\n\n");
+
+        remove("data/temporary_info.txt");
 
         if (!close_file(file1))
         {
@@ -1367,6 +1393,11 @@ int update_book()
     {
         printf("ERROR : File writing unsuccessful!!!\n\n");
 
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
         if (!close_file(file2))
         {
             return 1;
@@ -1399,6 +1430,11 @@ int update_book()
         {
             printf("ERROR : File writing unsuccessful!!!\n\n");
 
+            if (!close_file(file1))
+            {
+                return 1;
+            }
+
             if (!close_file(file2))
             {
                 return 1;
@@ -1420,11 +1456,178 @@ int update_book()
         return 1;
     }
 
-    remove("data/books_info.txt");
+    if (remove("data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to update the record.\n\n");
 
-    rename("data/temporary_info.txt", "data/books_info.txt");
+        return 1;
+    }
+
+    if (rename("data/temporary_info.txt", "data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to update the record.\n\n");
+
+        return 1;
+    }
 
     printf("Book record updated Successfully.\n\n");
+
+    return 0;
+}
+
+int delete_book()
+{
+
+    FILE *file1 = NULL;
+
+    FILE *file2 = NULL;
+
+    struct Book book;
+
+    int temp_book_id;
+
+    int found = 0;
+
+    file1 = fopen("data/books_info.txt", "r");
+
+    if (file1 == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        return 1;
+    }
+
+    file2 = fopen("data/temporary_info.txt", "w");
+
+    if (file2 == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    do
+    {
+        printf("Enter the Id of the Book : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temp_book_id);
+
+        if (!is_an_integer)
+        {
+            printf("ERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temp_book_id < 1)
+        {
+            printf("Book Id can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    while (fscanf(file1, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+        if (book.book_id == temp_book_id)
+        {
+            found = 1;
+
+            continue;
+        }
+
+        if (fprintf(file2, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(file1))
+            {
+                return 1;
+            }
+
+            if (!close_file(file2))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            return 1;
+        }
+    }
+
+    if (found == 0)
+    {
+        printf("Book Id not found.\n\n");
+
+        remove("data/temporary_info.txt");
+
+        if (!close_file(file1))
+        {
+            return 1;
+        }
+
+        if (!close_file(file2))
+        {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    if (!close_file(file1))
+    {
+        return 1;
+    }
+
+    if (!close_file(file2))
+    {
+        return 1;
+    }
+
+    if (remove("data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to delete the record.\n\n");
+
+        return 1;
+    }
+
+    if (rename("data/temporary_info.txt", "data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to delete the record.\n\n");
+
+        return 1;
+    }
+
+    printf("Book record deleted Successfully.\n\n");
 
     return 0;
 }
