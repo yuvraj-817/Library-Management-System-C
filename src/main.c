@@ -5,7 +5,6 @@
 #include <ctype.h>
 #include <string.h>
 #include <stdbool.h>
-#include <math.h>
 
 #define BUFFER_SIZE 4096
 #define INFO_SIZE 500
@@ -18,14 +17,18 @@ int view_book();
 int search_book();
 int update_book();
 int delete_book();
+int issue_book();
+int return_book();
 int max(int x, int y);
 
 bool validate_integer(char *string, int *integer);
 bool validate_string(char *string, char *final_string);
+bool validate_char(char *string, char *final_char);
 bool close_file(FILE *file);
 
 bool is_an_integer = true;
 bool is_an_string = true;
+bool is_a_char = true;
 
 char buffer_string[BUFFER_SIZE];
 
@@ -39,6 +42,13 @@ struct Book
     char category[INFO_SIZE];
     int total_copies;
     int available_copies;
+};
+
+struct Student
+{
+    int roll_no;
+    int class;
+    char section;
 };
 
 int main()
@@ -73,7 +83,7 @@ int main()
                 printf("\nERROR : Incorrect Input!!!\n\nPlease enter a valid integer.\n\n");
             }
 
-            if ((choice < 1 || choice > 6) && is_an_integer)
+            if ((choice < 1 || choice > 8) && is_an_integer)
             {
                 printf("\nERROR : Input is out of range!!!\n\n");
 
@@ -82,7 +92,7 @@ int main()
 
         } while (!is_an_integer);
 
-        if (choice == 6)
+        if (choice == 8)
         {
             printf("Exiting...\n\n");
 
@@ -125,9 +135,26 @@ int main()
                 return 1;
             }
 
+            break;
+
         case 5:
 
             if (delete_book())
+            {
+                return 1;
+            }
+
+            break;
+
+        case 6:
+            if (issue_book())
+            {
+                return 1;
+            }
+            break;
+
+        case 7:
+            if (return_book())
             {
                 return 1;
             }
@@ -186,7 +213,9 @@ void display_menu()
     printf("3. Search a Book\n");
     printf("4. Update an existing Record of a Book\n");
     printf("5. Delete a Book Record\n");
-    printf("6. Exit\n\n");
+    printf("6. Issue a Book\n");
+    printf("7. Return a Book\n");
+    printf("8. Exit\n\n");
 
     printf("===========================================================\n");
     printf("Enter your choice : ");
@@ -1630,4 +1659,997 @@ int delete_book()
     printf("Book record deleted Successfully.\n\n");
 
     return 0;
+}
+
+int issue_book()
+{
+    FILE *issue_file = NULL;
+
+    FILE *info_file = NULL;
+
+    FILE *temporary_issue = NULL;
+
+    FILE *temporary_info = NULL;
+
+    struct Book book;
+
+    struct Student student;
+
+    int temporary_book_id;
+
+    int found = 0;
+
+    issue_file = fopen("data/issue_info.txt", "r");
+
+    if (issue_file == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        return 1;
+    }
+
+    info_file = fopen("data/books_info.txt", "r");
+
+    if (info_file == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    temporary_issue = fopen("data/temporary_issue.txt", "w");
+
+    if (temporary_issue == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    temporary_info = fopen("data/temporary_info.txt", "w");
+
+    if (temporary_info == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_issue.txt");
+
+        return 1;
+    }
+
+    do
+    {
+        printf("Enter the Id of the Book : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temporary_book_id);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temporary_book_id < 1)
+        {
+            printf("\nBook Id can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    while (fscanf(info_file, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+        if (temporary_book_id == book.book_id)
+        {
+            found = 1;
+
+            if (book.available_copies == 0)
+            {
+                printf("Book isn't available to issue.\n\n");
+
+                if (!close_file(info_file))
+                {
+                    return 1;
+                }
+
+                if (!close_file(issue_file))
+                {
+                    return 1;
+                }
+
+                if (!close_file(temporary_info))
+                {
+                    return 1;
+                }
+
+                if (!close_file(temporary_issue))
+                {
+                    return 1;
+                }
+
+                remove("data/temporary_info.txt");
+
+                remove("data/temporary_issue.txt");
+
+                return 0;
+            }
+            break;
+        }
+
+        if (fprintf(temporary_info, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(info_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(issue_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_info))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_issue))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            remove("data/temporary_issue.txt");
+
+            return 1;
+        }
+    }
+
+    while (fscanf(issue_file, "%d|%d|%d|%c",
+                  &book.book_id,
+                  &student.roll_no,
+                  &student.class,
+                  &student.section) == 4)
+    {
+
+        if (fprintf(temporary_issue, "%d|%d|%d|%c\n",
+                    book.book_id,
+                    student.roll_no,
+                    student.class,
+                    student.section) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(info_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(issue_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_info))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_issue))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            remove("data/temporary_issue.txt");
+
+            return 1;
+        }
+    }
+
+    if (found == 0)
+    {
+        printf("Unable top find the Book Id.\n\n");
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_info))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_info.txt");
+
+        remove("data/temporary_issue.txt");
+
+        return 0;
+    }
+
+    book.book_id = temporary_book_id;
+
+    if (fprintf(temporary_info, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                book.book_id,
+                book.title,
+                book.author,
+                book.isbn,
+                book.publisher,
+                book.category,
+                book.total_copies,
+                --book.available_copies) < 0)
+    {
+        printf("ERROR : File writing unsuccessful!!!\n\n");
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_info))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_info.txt");
+
+        remove("data/temporary_issue.txt");
+
+        return 1;
+    }
+
+    while (fscanf(info_file, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+
+        if (fprintf(temporary_info, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(info_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(issue_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_info))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_issue))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            remove("data/temporary_issue.txt");
+
+            return 1;
+        }
+    }
+
+    printf("Enter the following details : \n\n");
+
+    do
+    {
+        printf("Enter the Roll Number of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &student.roll_no);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && student.roll_no < 1)
+        {
+            printf("\nRoll Number can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    do
+    {
+        printf("Enter the Class of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &student.class);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && student.class < 1)
+        {
+            printf("\nClass can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    do
+    {
+        printf("Enter the Section of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_a_char = validate_char(buffer_string, &student.section);
+
+        if (!is_a_char)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_a_char && ((student.section < 'a' || student.section > 'z') && (student.section < 'A' || student.section > 'Z')))
+        {
+            printf("\nERROR : Invalid Character!!!\n\n");
+
+            printf("Please enter a valid character.\n\n");
+
+            is_a_char = false;
+        }
+
+    } while (!is_a_char);
+
+    printf("\n");
+
+    if (fprintf(temporary_issue, "%d|%d|%d|%c\n",
+                temporary_book_id,
+                student.roll_no,
+                student.class,
+                toupper(student.section)) < 0)
+    {
+        printf("ERROR : File writing unsuccessful!!!\n\n");
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_info))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_info.txt");
+
+        remove("data/temporary_issue.txt");
+
+        return 1;
+    }
+
+    if (!close_file(info_file))
+    {
+        return 1;
+    }
+
+    if (!close_file(issue_file))
+    {
+        return 1;
+    }
+
+    if (!close_file(temporary_info))
+    {
+        return 1;
+    }
+
+    if (!close_file(temporary_issue))
+    {
+        return 1;
+    }
+
+    if (remove("data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Issue the Book.\n\n");
+
+        return 1;
+    }
+
+    if (remove("data/issue_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Issue the Book.\n\n");
+
+        return 1;
+    }
+
+    if (rename("data/temporary_info.txt", "data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Issue the Book.\n\n");
+
+        return 1;
+    }
+
+    if (rename("data/temporary_issue.txt", "data/issue_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Issue the Book.\n\n");
+
+        return 1;
+    }
+
+    printf("Book Issued Successfully.\n\n");
+
+    return 0;
+}
+
+int return_book()
+{
+    FILE *issue_file = NULL;
+
+    FILE *info_file = NULL;
+
+    FILE *temporary_issue = NULL;
+
+    FILE *temporary_info = NULL;
+
+    struct Book book;
+
+    struct Student student;
+
+    int temporary_book_id;
+
+    int temporary_roll_no;
+
+    int temporary_class;
+
+    char temporary_section;
+
+    int found = 0;
+
+    issue_file = fopen("data/issue_info.txt", "r");
+
+    if (issue_file == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        return 1;
+    }
+
+    info_file = fopen("data/books_info.txt", "r");
+
+    if (info_file == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    temporary_issue = fopen("data/temporary_issue.txt", "w");
+
+    if (temporary_issue == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        return 1;
+    }
+
+    temporary_info = fopen("data/temporary_info.txt", "w");
+
+    if (temporary_info == NULL)
+    {
+        printf("ERROR : Unable to open the file.\n\n");
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_issue.txt");
+
+        return 1;
+    }
+
+    do
+    {
+        printf("Enter the Id of the Book : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temporary_book_id);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temporary_book_id < 1)
+        {
+            printf("\nBook Id can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    do
+    {
+        printf("Enter the Roll Number of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temporary_roll_no);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temporary_roll_no < 1)
+        {
+            printf("\nRoll Number can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    do
+    {
+        printf("Enter the Class of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_an_integer = validate_integer(buffer_string, &temporary_class);
+
+        if (!is_an_integer)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_an_integer && temporary_class < 1)
+        {
+            printf("\nClass can't be negative.\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            is_an_integer = false;
+        }
+
+    } while (!is_an_integer);
+
+    printf("\n");
+
+    do
+    {
+        printf("Enter the Section of the Student : ");
+
+        fgets(buffer_string, BUFFER_SIZE, stdin);
+
+        is_a_char = validate_char(buffer_string, &temporary_section);
+
+        if (!is_a_char)
+        {
+            printf("\nERROR : Invalid Input!!!\n\n");
+
+            printf("Please enter a valid input.\n\n");
+
+            continue;
+        }
+
+        if (is_a_char && ((temporary_section < 'a' || temporary_section > 'z') && (temporary_section < 'A' || temporary_section > 'Z')))
+        {
+            printf("\nERROR : Invalid Character!!!\n\n");
+
+            printf("Please enter a valid character.\n\n");
+
+            is_a_char = false;
+        }
+
+    } while (!is_a_char);
+
+    printf("\n");
+
+    while (fscanf(issue_file, "%d|%d|%d|%c",
+                  &book.book_id,
+                  &student.roll_no,
+                  &student.class,
+                  &student.section) == 4)
+    {
+        if ((book.book_id == temporary_book_id) && (student.roll_no == temporary_roll_no) && (student.class == temporary_class) && (student.section == toupper(temporary_section)))
+        {
+            found = 1;
+
+            continue;
+        }
+
+        if (fprintf(temporary_issue, "%d|%d|%d|%c\n",
+                    book.book_id,
+                    student.roll_no,
+                    student.class,
+                    student.section) < 0)
+        {
+
+            printf("File Writing Unsuccessful!!!\n\n");
+
+            if (!close_file(info_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(issue_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_info))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_issue))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            remove("data/temporary_issue.txt");
+
+            return 1;
+        }
+    }
+
+    if (found == 0)
+    {
+        printf("No Record Found.\n\n");
+
+        if (!close_file(info_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(issue_file))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_info))
+        {
+            return 1;
+        }
+
+        if (!close_file(temporary_issue))
+        {
+            return 1;
+        }
+
+        remove("data/temporary_info.txt");
+
+        remove("data/temporary_issue.txt");
+
+        return 0;
+    }
+
+    while (fscanf(info_file, "%d|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%499[^|]|%d|%d",
+                  &book.book_id,
+                  book.title,
+                  book.author,
+                  book.isbn,
+                  book.publisher,
+                  book.category,
+                  &book.total_copies,
+                  &book.available_copies) == 8)
+    {
+        if (temporary_book_id == book.book_id)
+        {
+            book.available_copies++;
+        }
+
+        if (fprintf(temporary_info, "%d|%s|%s|%s|%s|%s|%d|%d\n",
+                    book.book_id,
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.publisher,
+                    book.category,
+                    book.total_copies,
+                    book.available_copies) < 0)
+        {
+            printf("ERROR : File writing unsuccessful!!!\n\n");
+
+            if (!close_file(info_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(issue_file))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_info))
+            {
+                return 1;
+            }
+
+            if (!close_file(temporary_issue))
+            {
+                return 1;
+            }
+
+            remove("data/temporary_info.txt");
+
+            remove("data/temporary_issue.txt");
+
+            return 1;
+        }
+    }
+
+    if (!close_file(info_file))
+    {
+        return 1;
+    }
+
+    if (!close_file(issue_file))
+    {
+        return 1;
+    }
+
+    if (!close_file(temporary_info))
+    {
+        return 1;
+    }
+
+    if (!close_file(temporary_issue))
+    {
+        return 1;
+    }
+
+    if (remove("data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Return the Book.\n\n");
+
+        return 1;
+    }
+
+    if (remove("data/issue_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Return the Book.\n\n");
+
+        return 1;
+    }
+    if (rename("data/temporary_info.txt", "data/books_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Return the Book.\n\n");
+
+        return 1;
+    }
+
+    if (rename("data/temporary_issue.txt", "data/issue_info.txt") != 0)
+    {
+        printf("ERROR : Unable to Return the Book.\n\n");
+
+        return 1;
+    }
+
+    printf("Book Returned Successfully.\n\n");
+
+    return 0;
+}
+
+bool validate_char(char *string, char *final_char)
+{
+    int i = 0;
+
+    char buffer_character;
+
+    int length;
+
+    while (isspace(string[i]))
+    {
+        i++;
+    }
+
+    length = strlen(string);
+
+    if (i == length)
+    {
+        return false;
+    }
+
+    buffer_character = string[i];
+
+    i++;
+
+    if (string[i] != ' ' && string[i] != '\n' && string[i] != '\0')
+    {
+        return false;
+    }
+
+    while (i < length && string[i] != '\0')
+    {
+        if (string[i] != ' ' && string[i] != '\n')
+        {
+            return false;
+        }
+
+        i++;
+    }
+
+    *final_char = buffer_character;
+
+    return true;
 }
