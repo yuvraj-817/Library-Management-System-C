@@ -1,15 +1,19 @@
 # Library Management System (C)
 
-A simple command-line Library Management System written in C. The project is built to practise core C programming concepts while managing basic book records through a text file.
+A menu-driven Library Management System written in C using structures, functions and file handling. It allows users to manage book records and track books issued to and returned by students.
 
 ## Features
 
 - **Add Books:** Add new books with details such as Book ID, title, author, ISBN, publisher, category and number of copies.
 - **Duplicate ID Check:** Prevents adding a book if its Book ID already exists.
-- **View Books:** Display all stored book records in a formatted table.
+- **View Books:** Display all stored book records in a formatted table, including total, available and issued copies.
 - **Search Books:** Find a book using its unique Book ID.
-- **File Handling:** Store book records permanently in a text file, so the data remains available even after the program is closed.
-- **Input Validation:** Basic validation to avoid invalid entries.
+- **Update Book Records:** Modify the details of an existing book.
+- **Delete Book Records:** Remove an existing book record.
+- **Issue Books:** Issue available books to students and store their details.
+- **Return Books:** Return issued books and update the available book count.
+- **File Handling:** Store book and issue records permanently in text files.
+- **Input Validation:** Validate user inputs to handle invalid entries and reduce input-related errors.
 
 ## Project Structure
 
@@ -17,10 +21,19 @@ A simple command-line Library Management System written in C. The project is bui
 Library_Management_System/
 │
 ├── data/
-│   └── books_info.txt 
+│   ├── books_info.txt
+│   └── issue_info.txt
+│
+├── include/
+│   ├── books.h
+│   ├── students.h
+│   └── validate.h
 │
 ├── src/
-│   └── main.c
+│   ├── main.c
+│   ├── books.c
+│   ├── students.c
+│   └── validate.c
 │
 ├── .gitignore
 ├── LICENSE
@@ -35,28 +48,28 @@ Library_Management_System/
 
 ## How to Run
 
-Clone the repository:
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/yuvraj-817/Library-Management-System-C.git
 ```
 
-Move into the project directory:
+**2. Move into the project directory**
 
 ```bash
 cd Library-Management-System-C
 ```
 
-Compile the program:
+**3. Compile the program**
 
 ```bash
-gcc -D_CRT_SECURE_NO_WARNINGS -Wall -Wextra -std=c11 src/main.c -o main.exe
+gcc -Wall -Wextra -std=c11 -Iinclude src/main.c src/books.c src/students.c src/validate.c -o Library.exe
 ```
 
-Run the program:
+**4. Run the program**
 
 ```bash
-./main.exe
+.\Library.exe
 ```
 
 **Note:** Run the executable from the project root directory because the program uses relative paths to access files inside the `data` folder.
@@ -70,13 +83,10 @@ This project uses several fundamental concepts of C programming:
 - File handling (`fopen`, `fscanf`, `fprintf`, `fclose`)
 - Conditional statements and loops
 - Arrays and strings
+- Pointers
 - Input validation
 - String manipulation
-- Reading and writing records in text files
-
-## Current Scope
-
-The current version focuses on adding, viewing and searching book records. The project is being developed step by step, so additional library operations can be introduced in future updates.
+- Reading, writing and updating records in text files
 
 ## License
 
